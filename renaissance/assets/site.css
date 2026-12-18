@@ -262,19 +262,19 @@ a:hover { color: var(--tide); }
   margin-bottom: 2rem;
 }
 
+#about > h2 {
+  margin-bottom: 1.5rem;
+}
 .about-split {
   display: grid;
   gap: 2rem;
-  align-items: start;
+  align-items: center;
 }
 @media (min-width: 900px) {
   .about-split {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
     gap: 2.5rem;
   }
-}
-.about-copy h2 {
-  margin-bottom: 1.1rem;
 }
 .about-copy p {
   color: var(--muted);
@@ -286,6 +286,10 @@ a:hover { color: var(--tide); }
 }
 .about-visual {
   margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--foam);
 }
 .about-visual img {
   width: 100%;
