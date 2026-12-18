@@ -265,7 +265,7 @@ a:hover { color: var(--tide); }
 .about-split {
   display: grid;
   gap: 2rem;
-  align-items: center;
+  align-items: start;
 }
 @media (min-width: 900px) {
   .about-split {
