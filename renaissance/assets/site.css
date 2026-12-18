@@ -284,23 +284,10 @@ a:hover { color: var(--tide); }
 .about-copy p:last-child {
   margin-bottom: 0;
 }
-.about-map {
+.about-visual {
   margin: 0;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  overflow: hidden;
-  background: var(--foam);
 }
-.about-map figcaption {
-  font-family: var(--serif);
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--tide);
-  padding: 0.85rem 1rem 0.75rem;
-  border-bottom: 1px solid var(--line);
-  background: var(--salt);
-}
-.about-map img {
+.about-visual img {
   width: 100%;
   height: auto;
   display: block;
