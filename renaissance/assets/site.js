@@ -25,6 +25,87 @@
     sections.forEach((section) => observer.observe(section));
   }
 
+  const initGallery = (root) => {
+    const slides = Array.from(root.querySelectorAll('[data-gallery-slide]'));
+    if (slides.length < 2) return;
+
+    const dotsWrap = root.querySelector('[data-gallery-dots]');
+    const prevBtn = root.querySelector('[data-gallery-prev]');
+    const nextBtn = root.querySelector('[data-gallery-next]');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const intervalMs = Number(root.dataset.interval || 5500);
+    let index = Math.max(0, slides.findIndex((slide) => slide.classList.contains('is-active')));
+    let timer = null;
+
+    const dots = slides.map((_, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'gallery-dot';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-label', `Show photo ${i + 1}`);
+      btn.addEventListener('click', () => goTo(i, true));
+      dotsWrap?.appendChild(btn);
+      return btn;
+    });
+
+    const render = () => {
+      slides.forEach((slide, i) => {
+        const active = i === index;
+        slide.classList.toggle('is-active', active);
+        slide.setAttribute('aria-hidden', active ? 'false' : 'true');
+      });
+      dots.forEach((dot, i) => {
+        dot.setAttribute('aria-selected', i === index ? 'true' : 'false');
+      });
+    };
+
+    const goTo = (next, userDriven = false) => {
+      index = (next + slides.length) % slides.length;
+      render();
+      if (userDriven) restart();
+    };
+
+    const next = (userDriven = false) => goTo(index + 1, userDriven);
+    const prev = (userDriven = false) => goTo(index - 1, userDriven);
+
+    const stop = () => {
+      if (timer) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    };
+
+    const start = () => {
+      if (reduceMotion || intervalMs <= 0) return;
+      stop();
+      timer = window.setInterval(() => next(false), intervalMs);
+    };
+
+    const restart = () => {
+      stop();
+      start();
+    };
+
+    prevBtn?.addEventListener('click', () => prev(true));
+    nextBtn?.addEventListener('click', () => next(true));
+    root.addEventListener('mouseenter', stop);
+    root.addEventListener('mouseleave', start);
+    root.addEventListener('focusin', stop);
+    root.addEventListener('focusout', (event) => {
+      if (!root.contains(event.relatedTarget)) start();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stop();
+      else start();
+    });
+
+    render();
+    start();
+  };
+
+  document.querySelectorAll('[data-gallery]').forEach(initGallery);
+
   const form = document.getElementById('signup-form');
   if (!form) return;
 
