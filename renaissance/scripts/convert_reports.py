@@ -395,7 +395,7 @@ SHELL = """<!DOCTYPE html>
       <p class="byline">Authored by Derek Lidow · Shared by Renaissance West Marin</p>
       <div class="report-actions">
         <a class="btn btn-primary" href="index.html#download">Email to download</a>
-        <a class="btn btn-ghost" href="mailto:info@goodluckfund.org?subject=Comment on {title_enc}">Send a comment</a>
+        <a class="btn btn-ghost" href="mailto:derek.lidow@gmail.com,john.p.josi@gmail.com?subject=Comment on {title_enc}">Send a comment</a>
       </div>
     </header>
 
@@ -408,7 +408,7 @@ SHELL = """<!DOCTYPE html>
 {prev_link}
 {next_link}
       </div>
-      <p>For comments, questions, and suggestions: <a href="mailto:info@goodluckfund.org">info@goodluckfund.org</a></p>
+      <p>For comments, questions, and suggestions: <a href="mailto:derek.lidow@gmail.com,john.p.josi@gmail.com">derek.lidow@gmail.com</a>, <a href="mailto:derek.lidow@gmail.com,john.p.josi@gmail.com">john.p.josi@gmail.com</a></p>
     </footer>
   </article>
 </main>
