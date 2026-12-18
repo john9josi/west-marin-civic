@@ -361,6 +361,12 @@ a:hover { color: var(--tide); }
   margin-bottom: 0.55rem;
 }
 .event-note { font-size: 0.95rem; }
+.event-actions {
+  display: grid;
+  gap: 0.65rem;
+  justify-items: start;
+}
+.event-actions .event-note { margin: 0; }
 
 .signup-form[hidden],
 .download-panel[hidden],
