@@ -230,20 +230,20 @@ a:hover { color: var(--tide); }
 }
 .landing-hero .btn-ghost:hover { background: rgba(255,255,255,0.1); color: var(--foam); }
 
-.hero-credit {
-  margin-top: 1.15rem;
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.62);
-  animation: rise-in 0.9s ease 0.3s both;
-  max-width: 34rem;
-}
-
 .hero-dots {
   display: flex;
   gap: 0.45rem;
-  margin-top: 0.85rem;
+  margin-top: 1.15rem;
+  animation: rise-in 0.9s ease 0.3s both;
+}
+
+.hero-credit {
+  margin-top: 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.62);
   animation: rise-in 0.9s ease 0.34s both;
+  max-width: 34rem;
 }
 
 .hero-dots .gallery-dot {
