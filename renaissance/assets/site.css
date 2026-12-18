@@ -281,6 +281,23 @@ a:hover { color: var(--tide); }
 }
 .about-note strong { display: block; color: var(--tide); margin-bottom: 0.35rem; }
 
+/* ---------- Boundary map ---------- */
+.map-section .section-support {
+  margin-bottom: 1.75rem;
+}
+
+.boundary-map {
+  margin: 0;
+  max-width: 34rem;
+}
+
+.boundary-map img {
+  width: 100%;
+  height: auto;
+  border-radius: 1rem;
+  background: linear-gradient(160deg, #E7F1F3, #F3F8F9 55%, #E4EEEF);
+}
+
 /* Report list — not card chrome; interaction is the whole row link */
 .report-list {
   list-style: none;
