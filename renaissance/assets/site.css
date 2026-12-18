@@ -135,34 +135,15 @@ a:hover { color: var(--tide); }
   position: absolute;
   inset: 0;
   z-index: -2;
-  background:
-    radial-gradient(1200px 500px at 15% 20%, rgba(255,255,255,0.18), transparent 55%),
-    linear-gradient(165deg, #0A4A58 0%, #0B3D4A 38%, #1F5A4A 72%, #0E2F38 100%);
+  overflow: hidden;
+  background: #0B3D4A;
 }
 
-.hero-visual::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(ellipse 70% 45% at 70% 78%, rgba(120, 190, 200, 0.35), transparent 60%),
-    radial-gradient(ellipse 50% 30% at 20% 85%, rgba(47, 93, 80, 0.45), transparent 70%);
-  animation: mist-drift 18s ease-in-out infinite alternate;
-}
-
-.hero-visual::after {
-  content: "";
-  position: absolute;
-  left: -5%;
-  right: -5%;
-  bottom: -8%;
-  height: 48%;
-  background:
-    radial-gradient(ellipse 40% 55% at 18% 70%, #174F45 0 42%, transparent 43%),
-    radial-gradient(ellipse 55% 70% at 48% 78%, #123F48 0 48%, transparent 49%),
-    radial-gradient(ellipse 45% 60% at 78% 72%, #1C5D52 0 40%, transparent 41%),
-    linear-gradient(180deg, transparent 0%, rgba(7, 44, 54, 0.55) 55%, rgba(7, 44, 54, 0.92) 100%);
-  animation: ridge-shift 22s ease-in-out infinite alternate;
+.hero-coast {
+  width: 100%;
+  height: 100%;
+  display: block;
+  animation: mist-drift 20s ease-in-out infinite alternate;
 }
 
 .hero-scrim {
@@ -228,12 +209,8 @@ a:hover { color: var(--tide); }
 .landing-hero .btn-ghost:hover { background: rgba(255,255,255,0.1); color: var(--foam); }
 
 @keyframes mist-drift {
-  from { transform: translate3d(-1.5%, 0, 0) scale(1); }
-  to { transform: translate3d(2%, -1%, 0) scale(1.04); }
-}
-@keyframes ridge-shift {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-1.5%, -1.2%, 0); }
+  from { transform: scale(1) translate3d(0, 0, 0); }
+  to { transform: scale(1.03) translate3d(-1.2%, -0.8%, 0); }
 }
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(14px); }
@@ -242,8 +219,7 @@ a:hover { color: var(--tide); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .hero-visual::before,
-  .hero-visual::after,
+  .hero-coast,
   .hero-copy .brand-mark,
   .hero-copy .support,
   .hero-actions { animation: none; }
