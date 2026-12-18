@@ -54,11 +54,76 @@ function getCookie(request, name) {
   return match ? match[1] : null;
 }
 
+function jsonResponse(body, init = {}) {
+  const headers = new Headers(init.headers || {});
+  headers.set('Content-Type', 'application/json; charset=utf-8');
+  return new Response(JSON.stringify(body), { ...init, headers });
+}
+
+function isValidEmail(email) {
+  return typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
+}
+
+function toHex(buf) {
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 // Returns hex-encoded SHA-256 of 'wmc:<password>' so the raw password never appears in a cookie
 async function tokenFor(password) {
   const data = new TextEncoder().encode('wmc:' + password);
   const buf = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  return toHex(buf);
+}
+
+async function signupSecret(env) {
+  return env.RWM_SIGNUP_SECRET || env.NOTIFY_SECRET || env.KEY_511 || 'rwm-dev-signup';
+}
+
+async function downloadTokenFor(email, env) {
+  const secret = await signupSecret(env);
+  const data = new TextEncoder().encode(`rwm-dl:${email.toLowerCase()}:${secret}`);
+  return toHex(await crypto.subtle.digest('SHA-256', data));
+}
+
+async function hasDownloadAccess(request, env) {
+  const raw = getCookie(request, 'rwm_dl');
+  if (!raw) return false;
+  const sep = raw.indexOf('.');
+  if (sep <= 0) return false;
+  const token = raw.slice(0, sep);
+  let email;
+  try {
+    email = decodeURIComponent(raw.slice(sep + 1));
+  } catch {
+    return false;
+  }
+  if (!isValidEmail(email)) return false;
+  const expected = await downloadTokenFor(email, env);
+  return token === expected;
+}
+
+async function recordSignup(env, record) {
+  if (env.RWM_SIGNUPS) {
+    const key = `signup:${record.email.toLowerCase()}`;
+    await env.RWM_SIGNUPS.put(key, JSON.stringify(record));
+    return 'kv';
+  }
+
+  // Fallback: private Slack channel notification (no public email log).
+  if (env.SLACK_WEBHOOK) {
+    await fetch(env.SLACK_WEBHOOK, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: `Renaissance West Marin signup: ${record.email}${record.name ? ` (${record.name})` : ''}`,
+        username: 'RWM Signups',
+        icon_emoji: ':envelope:',
+      }),
+    });
+    return 'slack';
+  }
+
+  return 'cookie-only';
 }
 
 function withCSP(response) {
@@ -315,6 +380,57 @@ export default {
       }
     }
 
+    // Renaissance West Marin: email signup unlocks report downloads
+    if (url.pathname === '/api/renaissance/signup') {
+      if (request.method === 'OPTIONS') {
+        return new Response(null, { status: 204, headers: CORS });
+      }
+      if (request.method !== 'POST') {
+        return jsonResponse({ error: 'Method not allowed' }, { status: 405, headers: CORS });
+      }
+
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return jsonResponse({ error: 'Invalid JSON' }, { status: 400, headers: CORS });
+      }
+
+      const email = String(body.email || '').trim().toLowerCase();
+      const name = String(body.name || '').trim().slice(0, 120);
+      const source = String(body.source || 'renaissance').trim().slice(0, 80);
+      if (!isValidEmail(email)) {
+        return jsonResponse({ error: 'Please enter a valid email address.' }, { status: 400, headers: CORS });
+      }
+
+      const record = {
+        email,
+        name: name || null,
+        source,
+        ts: new Date().toISOString(),
+      };
+
+      try {
+        await recordSignup(env, record);
+      } catch (err) {
+        return jsonResponse({ error: 'Could not save signup.' }, { status: 502, headers: CORS });
+      }
+
+      const token = await downloadTokenFor(email, env);
+      const cookieVal = `${token}.${encodeURIComponent(email)}`;
+      const res = jsonResponse({ ok: true }, { status: 200, headers: CORS });
+      res.headers.set(
+        'Set-Cookie',
+        `rwm_dl=${cookieVal}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000`
+      );
+      return res;
+    }
+
+    if (url.pathname === '/api/renaissance/download-access' && request.method === 'GET') {
+      const ok = await hasDownloadAccess(request, env);
+      return jsonResponse({ ok }, { status: ok ? 200 : 401, headers: CORS });
+    }
+
     // Dev environment: gate all requests behind a password + cookie session
     if (env.DEV_PASSWORD) {
       const token  = await tokenFor(env.DEV_PASSWORD);
@@ -345,6 +461,14 @@ export default {
     // Block .git and .wrangler directory traversal
     if (url.pathname.startsWith('/.git') || url.pathname.startsWith('/.wrangler')) {
       return new Response('Not found', { status: 404 });
+    }
+
+    // Gate Word downloads behind Renaissance email signup cookie
+    if (url.pathname.startsWith('/renaissance/downloads/')) {
+      const allowed = await hasDownloadAccess(request, env);
+      if (!allowed) {
+        return Response.redirect(new URL('/renaissance/#download', url.origin).toString(), 302);
+      }
     }
 
     // Proxy endpoint: /api/511

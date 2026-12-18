@@ -20,8 +20,8 @@
     <a class="brand" href="index.html">Renaissance <span>West Marin</span></a>
     <nav class="site-nav" aria-label="Primary">
       <a href="#reports">Reports</a>
-      <a href="#discuss">Discuss</a>
-      <a href="mailto:info@goodluckfund.org">Contact</a>
+      <a href="#event">Event</a>
+      <a href="#download">Download</a>
     </nav>
   </div>
 </header>
@@ -66,30 +66,32 @@
     <p class="support">Community reports on who we are, what we have, and how careful stewards can strengthen a fragile place.</p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="#reports">Read the reports</a>
-      <a class="btn btn-ghost" href="#discuss">Join the discussion</a>
+      <a class="btn btn-ghost" href="#download">Get the downloads</a>
     </div>
   </div>
 </section>
 
 <section class="section" id="about">
-  <p class="section-kicker">Why these reports</p>
+  <p class="section-kicker">Who we are</p>
   <h2>A clear look at a place we love</h2>
   <div class="about-grid">
     <div>
       <p class="section-support" style="margin-bottom:1rem">
-        These three papers, presented by the Good Luck Fund and authored by Derek Lidow,
-        set down the people, land, villages, and limits of West Marin—and ask what careful
-        stewardship could add to its vitality and resilience.
+        Renaissance West Marin is a standalone community effort—starting with this website—
+        to share research, gather comments, and keep the conversation local. There is no LLC yet;
+        the work is the reports, the event, and the people who show up.
       </p>
       <p>
-        They revise earlier work from August 2026. They are written for residents, workers,
-        visitors, partner organizations, and public officials who want to see the place clearly
-        before deciding what comes next.
+        The three papers, authored by Derek Lidow, set down the people, land, villages, and limits
+        of West Marin—and ask what careful stewardship could add to its vitality and resilience.
+        The Good Luck Fund presented and sponsored the first versions. Fund for West Marin is also
+        supporting this work.
       </p>
     </div>
     <aside class="about-note">
-      <strong>Draft for community comment</strong>
-      Read online, download the Word files, and send questions or corrections to
+      <strong>Read online. Download with an email.</strong>
+      Reports are open to read on this site. Leave your email to download the Word files,
+      and send questions or corrections to
       <a href="mailto:info@goodluckfund.org">info@goodluckfund.org</a>.
     </aside>
   </div>
@@ -133,13 +135,64 @@
   </ol>
 </section>
 
+<section class="section" id="event">
+  <p class="section-kicker">Community gathering</p>
+  <h2>January 16 at the Dance Palace</h2>
+  <div class="event-panel">
+    <div>
+      <p class="event-when">Friday, January 16, 2027 · Point Reyes Station</p>
+      <p>
+        Join Renaissance West Marin at the Dance Palace to hear the findings and talk about
+        what careful stewardship could mean for our villages, land, and neighbors.
+      </p>
+      <p class="event-note">Details on time and program will be shared with email subscribers.</p>
+    </div>
+    <a class="btn btn-primary" href="#download">Save your email</a>
+  </div>
+</section>
+
+<section class="section" id="download">
+  <p class="section-kicker">Downloads</p>
+  <h2>Leave your email. Get the files.</h2>
+  <p class="section-support">
+    We use your email to share downloads, event updates, and the Spanish-language version when it is ready.
+    You can still read every report on this site without signing up.
+  </p>
+
+  <form class="signup-form" id="signup-form" novalidate>
+    <label class="field">
+      <span>Email</span>
+      <input type="email" name="email" id="signup-email" required autocomplete="email" placeholder="you@example.com">
+    </label>
+    <label class="field">
+      <span>Name <em>(optional)</em></span>
+      <input type="text" name="name" id="signup-name" autocomplete="name" placeholder="Your name">
+    </label>
+    <button class="btn btn-primary" type="submit" id="signup-submit">Get the downloads</button>
+    <p class="form-status" id="signup-status" role="status" aria-live="polite"></p>
+  </form>
+
+  <div class="download-panel" id="download-panel" hidden>
+    <p class="download-ready">Thanks — your downloads are ready.</p>
+    <ul class="download-list">
+      <li><a href="downloads/we-are-west-marin.docx">Report 1 · We Are West Marin! (.docx)</a></li>
+      <li><a href="downloads/vitality-and-resilience.docx">Report 2 · Vitality and Resilience (.docx)</a></li>
+      <li><a href="downloads/facts-and-cases.docx">Report 3 · Facts and Cases (.docx)</a></li>
+    </ul>
+    <p class="es-soon" lang="es">Versión en español disponible pronto. / Spanish-language version coming soon.</p>
+  </div>
+
+  <p class="es-soon" id="es-note">Spanish-language version coming soon · Versión en español disponible pronto</p>
+</section>
+
 <section class="section" id="discuss">
   <p class="section-kicker">Discussion</p>
   <h2>Read together. Reply in the open.</h2>
   <div class="discuss-panel">
     <p>
       Comments, questions, and suggestions help these reports get better. Share them with neighbors,
-      village groups, and partner organizations—and send notes to the authors at the Good Luck Fund.
+      village groups, and partner organizations—and send notes to
+      <a href="mailto:info@goodluckfund.org">info@goodluckfund.org</a>.
     </p>
     <a class="btn btn-primary" href="mailto:info@goodluckfund.org?subject=Renaissance%20West%20Marin%20comment">Email a comment</a>
   </div>
@@ -148,8 +201,10 @@
 <footer class="site-footer">
   <div class="site-footer-inner">
     <p><strong>Renaissance West Marin</strong> shares these reports for community access and discussion.</p>
-    <p>Presented by the Good Luck Fund · October 31, 2026 · <a href="mailto:info@goodluckfund.org">info@goodluckfund.org</a></p>
+    <p>First versions presented and sponsored by the Good Luck Fund · Also supported by Fund for West Marin</p>
+    <p>October 31, 2026 · <a href="mailto:info@goodluckfund.org">info@goodluckfund.org</a></p>
   </div>
 </footer>
+<script src="assets/site.js"></script>
 </body>
 </html>

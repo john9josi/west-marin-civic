@@ -12,10 +12,13 @@ export default [
   defineWorkersProject({
     test: {
       name: 'worker-routing',
-      include: ['tests/worker-routing.test.js'],
+      include: ['tests/worker-routing.test.js', 'tests/renaissance-signup.test.js'],
       poolOptions: {
         workers: {
           wrangler: { configPath: './wrangler.test.jsonc' },
+          miniflare: {
+            kvNamespaces: ['RWM_SIGNUPS'],
+          },
         },
       },
     },

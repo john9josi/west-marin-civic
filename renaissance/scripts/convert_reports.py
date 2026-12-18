@@ -190,7 +190,12 @@ def looks_like_toc_line(text: str) -> bool:
 
 
 def is_figure_caption(text: str) -> bool:
-    return bool(re.match(r"^(Figure|Table|Case|Map|Chart)\s+\d+", text, re.I))
+    # Case studies are section titles ("Case 1, San Juan County"), not figure captions.
+    return bool(re.match(r"^(Figure|Table|Map|Chart)\s+\d+", text, re.I))
+
+
+def is_case_title(text: str) -> bool:
+    return bool(re.match(r"^Case\s+\d+\b", text, re.I))
 
 
 def clean_text(text: str) -> str:
@@ -198,6 +203,34 @@ def clean_text(text: str) -> str:
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
+
+
+def cell_text(tc: ET.Element) -> str:
+    parts = []
+    for p in tc.findall("./w:p", NS):
+        t = clean_text(paragraph_runs_text(p))
+        if t:
+            parts.append(t)
+    return " / ".join(parts)
+
+
+def convert_table(tbl: ET.Element) -> str:
+    rows = tbl.findall("./w:tr", NS)
+    if not rows:
+        return ""
+    html_rows = []
+    for i, tr in enumerate(rows):
+        cells = tr.findall("./w:tc", NS)
+        tag = "th" if i == 0 else "td"
+        cell_html = "".join(
+            f"<{tag}>{html.escape(cell_text(tc))}</{tag}>" for tc in cells
+        )
+        html_rows.append(f"<tr>{cell_html}</tr>")
+    return (
+        '<div class="table-wrap"><table class="report-table">'
+        + "".join(html_rows)
+        + "</table></div>"
+    )
 
 
 def convert_body(docx: Path, media_dir: Path) -> tuple[str, list[dict]]:
@@ -221,6 +254,14 @@ def convert_body(docx: Path, media_dir: Path) -> tuple[str, list[dict]]:
     )
 
     for child in list(body):
+        if child.tag == qn("w:tbl"):
+            if not started:
+                continue
+            table_html = convert_table(child)
+            if table_html:
+                html_parts.append(table_html)
+            continue
+
         if child.tag != qn("w:p"):
             continue
 
@@ -260,12 +301,22 @@ def convert_body(docx: Path, media_dir: Path) -> tuple[str, list[dict]]:
             n = seen_slugs.get(slug_base, 0)
             seen_slugs[slug_base] = n + 1
             slug = slug_base if n == 0 else f"{slug_base}-{n + 1}"
-            tag = f"h{min(level + 1, 4)}" if False else f"h{min(max(level, 1), 3)}"
             # Map Word Heading1 -> h2 in article (h1 is page title)
             tag = {1: "h2", 2: "h3", 3: "h4"}.get(level, "h4")
             toc.append({"level": level, "text": text, "id": slug})
             html_parts.append(
                 f'<{tag} id="{html.escape(slug)}">{html.escape(text)}</{tag}>'
+            )
+            continue
+
+        if is_case_title(text):
+            slug_base = slugify(text)
+            n = seen_slugs.get(slug_base, 0)
+            seen_slugs[slug_base] = n + 1
+            slug = slug_base if n == 0 else f"{slug_base}-{n + 1}"
+            toc.append({"level": 2, "text": text, "id": slug})
+            html_parts.append(
+                f'<h3 id="{html.escape(slug)}" class="case-title">{html.escape(text)}</h3>'
             )
             continue
 
@@ -321,8 +372,8 @@ SHELL = """<!DOCTYPE html>
     <a class="brand" href="index.html">Renaissance <span>West Marin</span></a>
     <nav class="site-nav" aria-label="Primary">
       <a href="index.html#reports">Reports</a>
-      <a href="index.html#discuss">Discuss</a>
-      <a href="{download}">Download</a>
+      <a href="index.html#event">Event</a>
+      <a href="index.html#download">Download</a>
     </nav>
   </div>
 </header>
@@ -341,9 +392,9 @@ SHELL = """<!DOCTYPE html>
       <p class="eyebrow">Report {number} · October 31, 2026</p>
       <h1>{title}</h1>
       <p class="lede">{subtitle}</p>
-      <p class="byline">Presented by the Good Luck Fund · Authored by Derek Lidow</p>
+      <p class="byline">Authored by Derek Lidow · Shared by Renaissance West Marin</p>
       <div class="report-actions">
-        <a class="btn btn-primary" href="{download}">Download Word file</a>
+        <a class="btn btn-primary" href="index.html#download">Email to download</a>
         <a class="btn btn-ghost" href="mailto:info@goodluckfund.org?subject=Comment on {title_enc}">Send a comment</a>
       </div>
     </header>
@@ -365,7 +416,7 @@ SHELL = """<!DOCTYPE html>
 <footer class="site-footer">
   <div class="site-footer-inner">
     <p><strong>Renaissance West Marin</strong> shares these reports for community access and discussion.</p>
-    <p><a href="index.html">Home</a> · <a href="mailto:info@goodluckfund.org">info@goodluckfund.org</a></p>
+    <p>Supported by the Good Luck Fund and Fund for West Marin · <a href="index.html">Home</a></p>
   </div>
 </footer>
 <script src="assets/site.js"></script>

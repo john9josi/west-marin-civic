@@ -321,19 +321,108 @@ a:hover { color: var(--tide); }
 }
 .report-list a:hover .chev { transform: translateX(4px); }
 
-.discuss-panel {
+.discuss-panel,
+.event-panel {
   display: grid;
   gap: 1.25rem;
   padding: 1.75rem 0 0;
   border-top: 1px solid var(--line);
 }
 @media (min-width: 720px) {
-  .discuss-panel {
+  .discuss-panel,
+  .event-panel {
     grid-template-columns: 1.4fr auto;
     align-items: center;
   }
 }
-.discuss-panel p { color: var(--muted); max-width: 36rem; }
+.discuss-panel p,
+.event-panel p { color: var(--muted); max-width: 36rem; }
+.event-when {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  color: var(--tide);
+  margin-bottom: 0.55rem;
+}
+.event-note { font-size: 0.95rem; }
+
+.signup-form {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 28rem;
+  margin-top: 0.5rem;
+}
+.signup-form .field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--tide);
+}
+.signup-form .field em {
+  font-weight: 500;
+  color: var(--muted);
+  font-style: normal;
+}
+.signup-form input {
+  width: 100%;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid rgba(11, 61, 74, 0.22);
+  border-radius: 0.75rem;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--foam);
+}
+.signup-form input:focus {
+  outline: 2px solid rgba(26, 107, 122, 0.35);
+  border-color: var(--lagoon);
+}
+.signup-form .btn { justify-self: start; }
+.form-status {
+  min-height: 1.25rem;
+  font-size: 0.92rem;
+  color: var(--lagoon);
+  font-weight: 600;
+}
+
+.download-panel {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  max-width: 36rem;
+}
+.download-ready {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  color: var(--tide);
+  margin-bottom: 0.75rem;
+}
+.download-list {
+  list-style: none;
+  display: grid;
+  gap: 0.55rem;
+  margin-bottom: 1rem;
+}
+.download-list a {
+  display: block;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  text-decoration: none;
+  color: var(--tide);
+  font-weight: 650;
+  background: rgba(26, 107, 122, 0.05);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.download-list a:hover {
+  background: rgba(26, 107, 122, 0.1);
+  border-color: rgba(26, 107, 122, 0.28);
+}
+.es-soon {
+  font-size: 0.95rem;
+  color: var(--muted);
+  margin-top: 0.75rem;
+}
 
 .site-footer {
   border-top: 1px solid var(--line);
@@ -483,6 +572,9 @@ a:hover { color: var(--tide); }
   font-style: italic;
   max-width: 40rem;
 }
+.report-body .case-title {
+  margin-top: 1.8rem;
+}
 .report-figure {
   margin: 1.4rem 0;
   border-radius: 0.75rem;
@@ -491,6 +583,35 @@ a:hover { color: var(--tide); }
   background: var(--salt);
 }
 .report-figure img { width: 100%; }
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.25rem 0;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--mist);
+}
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  min-width: 28rem;
+}
+.report-table th,
+.report-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid var(--line);
+  color: #244850;
+}
+.report-table th {
+  background: rgba(26, 107, 122, 0.08);
+  color: var(--tide);
+  font-weight: 700;
+}
+.report-table tr:last-child td { border-bottom: none; }
 
 .report-footer {
   padding: 1.5rem clamp(1.35rem, 3vw, 2.25rem) 2rem;
