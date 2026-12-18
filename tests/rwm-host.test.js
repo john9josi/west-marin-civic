@@ -34,5 +34,24 @@ describe('renaissancewestmarin.com host routing', () => {
     expect(res.headers.get('Location')).toBe(
       'https://renaissancewestmarin.com/?signedup=1#download'
     );
+    expect(res.headers.get('Set-Cookie') || '').toContain('Domain=.renaissancewestmarin.com');
+  });
+
+  it('www redirects to apex', async () => {
+    const res = await SELF.fetch('https://www.renaissancewestmarin.com/', {
+      redirect: 'manual',
+    });
+    expect(res.status).toBe(301);
+    expect(res.headers.get('Location')).toBe('https://renaissancewestmarin.com/');
+  });
+
+  it('does not expose civic /status on RWM host', async () => {
+    const res = await SELF.fetch('https://renaissancewestmarin.com/status');
+    expect(res.status).toBe(404);
+  });
+
+  it('does not expose civic /api/511 on RWM host', async () => {
+    const res = await SELF.fetch('https://renaissancewestmarin.com/api/511');
+    expect(res.status).toBe(404);
   });
 });

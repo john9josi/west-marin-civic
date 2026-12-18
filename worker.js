@@ -165,11 +165,13 @@ async function recordSignup(env, record) {
   throw new Error('No signup store configured (RWM_SIGNUPS or SLACK_WEBHOOK)');
 }
 
-function setDownloadCookie(res, email, token) {
+function setDownloadCookie(res, email, token, hostname) {
   const cookieVal = `${token}.${encodeURIComponent(email)}`;
+  const domain =
+    isRenaissanceHost(hostname) ? '; Domain=.renaissancewestmarin.com' : '';
   res.headers.set(
     'Set-Cookie',
-    `rwm_dl=${cookieVal}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000`
+    `rwm_dl=${cookieVal}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${domain}`
   );
 }
 
@@ -243,12 +245,12 @@ async function handleRenaissanceSignup(request, env) {
       status: 303,
       headers: { Location: downloadUrl('signedup=1') },
     });
-    setDownloadCookie(res, email, token);
+    setDownloadCookie(res, email, token, reqUrl.hostname);
     return res;
   }
 
   const res = jsonResponse({ ok: true }, { status: 200, headers: CORS });
-  setDownloadCookie(res, email, token);
+  setDownloadCookie(res, email, token, reqUrl.hostname);
   return res;
 }
 
@@ -267,8 +269,29 @@ function htmlResponse(body, init) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const onRwmHost = isRenaissanceHost(url.hostname);
     const assetPath = toRenaissanceAssetPath(url.hostname, url.pathname);
     const rwmHome = renaissanceHome(url.hostname);
+
+    // Canonical host for Renaissance: apex only (shares download cookie Domain)
+    if (url.hostname === 'www.renaissancewestmarin.com') {
+      const dest = new URL(request.url);
+      dest.hostname = 'renaissancewestmarin.com';
+      return Response.redirect(dest.toString(), 301);
+    }
+
+    // Civic-only endpoints — not exposed on the Renaissance domain.
+    if (onRwmHost && (
+      url.pathname === '/status' ||
+      url.pathname === '/api/511' ||
+      url.pathname === '/slack-reply' ||
+      url.pathname === '/notify' ||
+      url.pathname === '/map' ||
+      url.pathname === '/map.html' ||
+      url.pathname === '/this-sprint.html'
+    )) {
+      return new Response('Not found', { status: 404 });
+    }
 
     // Slack Events API: POST /slack-reply (before auth gate)
     // Receives thread replies from #gh-wmc and posts them as comments on issue #60
