@@ -85,7 +85,14 @@ def load_relationships(z: zipfile.ZipFile) -> dict[str, str]:
 
 
 def extract_media(z: zipfile.ZipFile, media_dir: Path) -> dict[str, str]:
+    import subprocess
+
     media_dir.mkdir(parents=True, exist_ok=True)
+    # Clear previous extract so reconverts do not accumulate unused assets.
+    for old in media_dir.iterdir():
+        if old.is_file():
+            old.unlink()
+
     mapping = {}
     for name in z.namelist():
         if not name.startswith("word/media/"):
@@ -93,8 +100,24 @@ def extract_media(z: zipfile.ZipFile, media_dir: Path) -> dict[str, str]:
         raw = Path(name).name
         dest = media_dir / raw
         dest.write_bytes(z.read(name))
-        mapping[name] = f"media/{media_dir.name}/{raw}"
-        mapping[raw] = mapping[name]
+        final = dest
+        if dest.suffix.lower() == ".png" and dest.stat().st_size > 400_000:
+            jpg = dest.with_suffix(".jpg")
+            try:
+                subprocess.run(
+                    ["ffmpeg", "-y", "-i", str(dest), "-q:v", "4", str(jpg)],
+                    check=True,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                dest.unlink()
+                final = jpg
+            except (subprocess.CalledProcessError, FileNotFoundError):
+                final = dest
+        rel = f"media/{media_dir.name}/{final.name}"
+        mapping[name] = rel
+        mapping[raw] = rel
+        mapping[Path(name).name] = rel
     return mapping
 
 
