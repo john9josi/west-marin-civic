@@ -89,7 +89,7 @@
       if (status) status.textContent = err.message || 'Something went wrong.';
       if (submit) {
         submit.disabled = false;
-        submit.textContent = 'Get the downloads';
+        submit.textContent = 'Receive the reports';
       }
     }
   });
