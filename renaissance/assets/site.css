@@ -268,13 +268,6 @@ a:hover { color: var(--tide); }
   }
 }
 .about-grid p { color: var(--muted); max-width: 38rem; }
-.about-note {
-  padding: 1.25rem 1.35rem;
-  background: linear-gradient(160deg, rgba(26,107,122,0.08), rgba(47,93,80,0.08));
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-}
-.about-note strong { display: block; color: var(--tide); margin-bottom: 0.35rem; }
 
 /* Report list — not card chrome; interaction is the whole row link */
 .report-list {
