@@ -20,6 +20,7 @@
     { "pattern": "westmarincivic.org/*", "zone_name": "westmarincivic.org" },
     { "pattern": "www.westmarincivic.org/*", "zone_name": "westmarincivic.org" }
   ],
+  // renaissancewestmarin.com lives on a different Cloudflare account — see wrangler.rwm.jsonc
   "env": {
     "dev": {
       "name": "west-marin-civic-dev",

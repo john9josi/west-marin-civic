@@ -13,9 +13,9 @@ const CSP = [
   "default-src 'none'",
   "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://static.cloudflareinsights.com https://www.google-analytics.com",
   "connect-src 'self' https://api.weather.gov https://services3.arcgis.com https://ags.pge.esriemcs.com https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://cloudflareinsights.com",
-  "style-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data:",
-  "font-src 'none'",
+  "font-src 'self' https://fonts.gstatic.com data:",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -54,11 +54,204 @@ function getCookie(request, name) {
   return match ? match[1] : null;
 }
 
+function jsonResponse(body, init = {}) {
+  const headers = new Headers(init.headers || {});
+  headers.set('Content-Type', 'application/json; charset=utf-8');
+  return new Response(JSON.stringify(body), { ...init, headers });
+}
+
+function isValidEmail(email) {
+  return typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
+}
+
+function toHex(buf) {
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 // Returns hex-encoded SHA-256 of 'wmc:<password>' so the raw password never appears in a cookie
 async function tokenFor(password) {
   const data = new TextEncoder().encode('wmc:' + password);
   const buf = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  return toHex(buf);
+}
+
+async function signupSecret(env) {
+  return env.RWM_SIGNUP_SECRET || env.NOTIFY_SECRET || env.KEY_511 || 'rwm-dev-signup';
+}
+
+async function downloadTokenFor(email, env) {
+  const secret = await signupSecret(env);
+  const data = new TextEncoder().encode(`rwm-dl:${email.toLowerCase()}:${secret}`);
+  return toHex(await crypto.subtle.digest('SHA-256', data));
+}
+
+async function hasDownloadAccess(request, env) {
+  const raw = getCookie(request, 'rwm_dl');
+  if (!raw) return false;
+  const sep = raw.indexOf('.');
+  if (sep <= 0) return false;
+  const token = raw.slice(0, sep);
+  let email;
+  try {
+    email = decodeURIComponent(raw.slice(sep + 1));
+  } catch {
+    return false;
+  }
+  if (!isValidEmail(email)) return false;
+  const expected = await downloadTokenFor(email, env);
+  return token === expected;
+}
+
+const RWM_HOSTS = new Set([
+  'renaissancewestmarin.com',
+  'www.renaissancewestmarin.com',
+]);
+
+function isRenaissanceHost(hostname) {
+  return RWM_HOSTS.has(hostname);
+}
+
+/** Public site root for Renaissance pages on this host. */
+function renaissanceHome(hostname) {
+  return isRenaissanceHost(hostname) ? '/' : '/renaissance/';
+}
+
+/**
+ * Map a public URL path to the on-disk /renaissance/... asset path.
+ * On renaissancewestmarin.com, "/" serves renaissance/index.html.
+ */
+function toRenaissanceAssetPath(hostname, pathname) {
+  if (!isRenaissanceHost(hostname)) return pathname;
+  if (pathname.startsWith('/api/')) return pathname;
+  if (pathname === '/' || pathname === '') return '/renaissance/';
+  if (pathname.startsWith('/renaissance/') || pathname === '/renaissance') return pathname;
+  return '/renaissance' + pathname;
+}
+
+function slackSafe(text) {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+async function recordSignup(env, record) {
+  if (env.RWM_SIGNUPS) {
+    const key = `signup:${record.email.toLowerCase()}`;
+    await env.RWM_SIGNUPS.put(key, JSON.stringify(record));
+    return 'kv';
+  }
+
+  // Fallback: private Slack channel notification (no public email log).
+  if (env.SLACK_WEBHOOK) {
+    const nameBit = record.name ? ` (${slackSafe(record.name)})` : '';
+    const slackRes = await fetch(env.SLACK_WEBHOOK, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: `Renaissance West Marin signup: ${slackSafe(record.email)}${nameBit}`,
+        username: 'RWM Signups',
+        icon_emoji: ':envelope:',
+      }),
+    });
+    if (!slackRes.ok) {
+      throw new Error('Slack webhook failed: ' + slackRes.status);
+    }
+    return 'slack';
+  }
+
+  // In tests / local miniflare with KV bound, we never reach here.
+  // Without KV or Slack there is nowhere durable to store the email.
+  throw new Error('No signup store configured (RWM_SIGNUPS or SLACK_WEBHOOK)');
+}
+
+function setDownloadCookie(res, email, token, hostname) {
+  const cookieVal = `${token}.${encodeURIComponent(email)}`;
+  const domain =
+    isRenaissanceHost(hostname) ? '; Domain=.renaissancewestmarin.com' : '';
+  res.headers.set(
+    'Set-Cookie',
+    `rwm_dl=${cookieVal}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${domain}`
+  );
+}
+
+async function handleRenaissanceSignup(request, env) {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: CORS });
+  }
+  if (request.method !== 'POST') {
+    return jsonResponse({ error: 'Method not allowed' }, { status: 405, headers: CORS });
+  }
+
+  const reqUrl = new URL(request.url);
+  const home = renaissanceHome(reqUrl.hostname);
+  const downloadUrl = (query) => {
+    const u = new URL(home, request.url);
+    if (query) u.search = query;
+    u.hash = 'download';
+    return u.toString();
+  };
+
+  const contentType = request.headers.get('Content-Type') || '';
+  let email = '';
+  let name = '';
+  let source = 'renaissance';
+  const wantsHtml = contentType.includes('application/x-www-form-urlencoded')
+    || contentType.includes('multipart/form-data');
+
+  if (wantsHtml) {
+    const form = await request.formData();
+    email = String(form.get('email') || '').trim().toLowerCase();
+    name = String(form.get('name') || '').trim().slice(0, 120);
+    source = String(form.get('source') || 'renaissance-download').trim().slice(0, 80);
+  } else {
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResponse({ error: 'Invalid JSON' }, { status: 400, headers: CORS });
+    }
+    email = String(body.email || '').trim().toLowerCase();
+    name = String(body.name || '').trim().slice(0, 120);
+    source = String(body.source || 'renaissance').trim().slice(0, 80);
+  }
+
+  if (!isValidEmail(email)) {
+    if (wantsHtml) {
+      return Response.redirect(downloadUrl('error=email'), 303);
+    }
+    return jsonResponse({ error: 'Please enter a valid email address.' }, { status: 400, headers: CORS });
+  }
+
+  const record = {
+    email,
+    name: name || null,
+    source,
+    ts: new Date().toISOString(),
+  };
+
+  try {
+    await recordSignup(env, record);
+  } catch {
+    if (wantsHtml) {
+      return Response.redirect(downloadUrl('error=save'), 303);
+    }
+    return jsonResponse({ error: 'Could not save signup.' }, { status: 502, headers: CORS });
+  }
+
+  const token = await downloadTokenFor(email, env);
+  if (wantsHtml) {
+    const res = new Response(null, {
+      status: 303,
+      headers: { Location: downloadUrl('signedup=1') },
+    });
+    setDownloadCookie(res, email, token, reqUrl.hostname);
+    return res;
+  }
+
+  const res = jsonResponse({ ok: true }, { status: 200, headers: CORS });
+  setDownloadCookie(res, email, token, reqUrl.hostname);
+  return res;
 }
 
 function withCSP(response) {
@@ -76,6 +269,29 @@ function htmlResponse(body, init) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const onRwmHost = isRenaissanceHost(url.hostname);
+    const assetPath = toRenaissanceAssetPath(url.hostname, url.pathname);
+    const rwmHome = renaissanceHome(url.hostname);
+
+    // Canonical host for Renaissance: apex only (shares download cookie Domain)
+    if (url.hostname === 'www.renaissancewestmarin.com') {
+      const dest = new URL(request.url);
+      dest.hostname = 'renaissancewestmarin.com';
+      return Response.redirect(dest.toString(), 301);
+    }
+
+    // Civic-only endpoints — not exposed on the Renaissance domain.
+    if (onRwmHost && (
+      url.pathname === '/status' ||
+      url.pathname === '/api/511' ||
+      url.pathname === '/slack-reply' ||
+      url.pathname === '/notify' ||
+      url.pathname === '/map' ||
+      url.pathname === '/map.html' ||
+      url.pathname === '/this-sprint.html'
+    )) {
+      return new Response('Not found', { status: 404 });
+    }
 
     // Slack Events API: POST /slack-reply (before auth gate)
     // Receives thread replies from #gh-wmc and posts them as comments on issue #60
@@ -316,6 +532,7 @@ export default {
     }
 
     // Dev environment: gate all requests behind a password + cookie session
+    // (includes Renaissance signup APIs so staging stays closed).
     if (env.DEV_PASSWORD) {
       const token  = await tokenFor(env.DEV_PASSWORD);
       const authed = getCookie(request, 'wmc_dev_auth') === token;
@@ -342,12 +559,42 @@ export default {
       }
     }
 
+    // Renaissance West Marin: email signup unlocks report downloads
+    if (url.pathname === '/api/renaissance/signup') {
+      return handleRenaissanceSignup(request, env);
+    }
+
+    if (url.pathname === '/api/renaissance/download-access' && request.method === 'GET') {
+      const ok = await hasDownloadAccess(request, env);
+      return jsonResponse({ ok }, { status: ok ? 200 : 401, headers: CORS });
+    }
+
     // Block .git and .wrangler directory traversal
     if (url.pathname.startsWith('/.git') || url.pathname.startsWith('/.wrangler')) {
       return new Response('Not found', { status: 404 });
     }
 
-    // Proxy endpoint: /api/511
+    // Reports are download-only — no public HTML readers
+    if (
+      assetPath === '/renaissance/report-1' ||
+      assetPath === '/renaissance/report-1.html' ||
+      assetPath === '/renaissance/report-2' ||
+      assetPath === '/renaissance/report-2.html' ||
+      assetPath === '/renaissance/report-3' ||
+      assetPath === '/renaissance/report-3.html'
+    ) {
+      return Response.redirect(new URL(rwmHome + '#download', url.origin).toString(), 302);
+    }
+
+    // Gate Word downloads behind Renaissance email signup cookie
+    if (assetPath.startsWith('/renaissance/downloads/')) {
+      const allowed = await hasDownloadAccess(request, env);
+      if (!allowed) {
+        return Response.redirect(new URL(rwmHome + '#download', url.origin).toString(), 302);
+      }
+    }
+
+    // Proxy endpoint: /api/511 (civic only — not used on RWM host)
     if (url.pathname === '/api/511') {
       if (request.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: CORS });
@@ -384,8 +631,25 @@ export default {
     // (auto-trailing-slash), assets serves /map as map.html with a 200, and
     // redirects /map.html to /map. Fetching /map.html from here returns that
     // redirect and the browser loops.
-    const assetResponse = await env.ASSETS.fetch(request);
+    // On renaissancewestmarin.com, map public paths onto /renaissance/... assets.
+    let assetRequest = request;
+    if (assetPath !== url.pathname) {
+      const rewritten = new URL(request.url);
+      rewritten.pathname = assetPath;
+      assetRequest = new Request(rewritten.toString(), request);
+    }
+    const assetResponse = await env.ASSETS.fetch(assetRequest);
     const ct = assetResponse.headers.get('Content-Type') || '';
+    if (assetPath.endsWith('.ics')) {
+      const headers = new Headers(assetResponse.headers);
+      headers.set('Content-Type', 'text/calendar; charset=utf-8');
+      headers.set('Content-Disposition', 'inline; filename="we-are-west-marin-jan-16.ics"');
+      return new Response(assetResponse.body, {
+        status: assetResponse.status,
+        statusText: assetResponse.statusText,
+        headers,
+      });
+    }
     if (!ct.includes('text/html')) return assetResponse;
     return withCSP(assetResponse);
   },
