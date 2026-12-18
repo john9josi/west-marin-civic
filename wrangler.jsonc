@@ -18,7 +18,9 @@
   "workers_dev": true,
   "routes": [
     { "pattern": "westmarincivic.org/*", "zone_name": "westmarincivic.org" },
-    { "pattern": "www.westmarincivic.org/*", "zone_name": "westmarincivic.org" }
+    { "pattern": "www.westmarincivic.org/*", "zone_name": "westmarincivic.org" },
+    { "pattern": "renaissancewestmarin.com/*", "zone_name": "renaissancewestmarin.com" },
+    { "pattern": "www.renaissancewestmarin.com/*", "zone_name": "renaissancewestmarin.com" }
   ],
   // Optional durable store for Renaissance email signups.
   // Create with: npx wrangler kv namespace create RWM_SIGNUPS

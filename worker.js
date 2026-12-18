@@ -102,6 +102,32 @@ async function hasDownloadAccess(request, env) {
   return token === expected;
 }
 
+const RWM_HOSTS = new Set([
+  'renaissancewestmarin.com',
+  'www.renaissancewestmarin.com',
+]);
+
+function isRenaissanceHost(hostname) {
+  return RWM_HOSTS.has(hostname);
+}
+
+/** Public site root for Renaissance pages on this host. */
+function renaissanceHome(hostname) {
+  return isRenaissanceHost(hostname) ? '/' : '/renaissance/';
+}
+
+/**
+ * Map a public URL path to the on-disk /renaissance/... asset path.
+ * On renaissancewestmarin.com, "/" serves renaissance/index.html.
+ */
+function toRenaissanceAssetPath(hostname, pathname) {
+  if (!isRenaissanceHost(hostname)) return pathname;
+  if (pathname.startsWith('/api/')) return pathname;
+  if (pathname === '/' || pathname === '') return '/renaissance/';
+  if (pathname.startsWith('/renaissance/') || pathname === '/renaissance') return pathname;
+  return '/renaissance' + pathname;
+}
+
 function slackSafe(text) {
   return String(text || '')
     .replace(/&/g, '&amp;')
@@ -155,6 +181,15 @@ async function handleRenaissanceSignup(request, env) {
     return jsonResponse({ error: 'Method not allowed' }, { status: 405, headers: CORS });
   }
 
+  const reqUrl = new URL(request.url);
+  const home = renaissanceHome(reqUrl.hostname);
+  const downloadUrl = (query) => {
+    const u = new URL(home, request.url);
+    if (query) u.search = query;
+    u.hash = 'download';
+    return u.toString();
+  };
+
   const contentType = request.headers.get('Content-Type') || '';
   let email = '';
   let name = '';
@@ -181,7 +216,7 @@ async function handleRenaissanceSignup(request, env) {
 
   if (!isValidEmail(email)) {
     if (wantsHtml) {
-      return Response.redirect(new URL('/renaissance/?error=email#download', request.url).toString(), 303);
+      return Response.redirect(downloadUrl('error=email'), 303);
     }
     return jsonResponse({ error: 'Please enter a valid email address.' }, { status: 400, headers: CORS });
   }
@@ -197,7 +232,7 @@ async function handleRenaissanceSignup(request, env) {
     await recordSignup(env, record);
   } catch {
     if (wantsHtml) {
-      return Response.redirect(new URL('/renaissance/?error=save#download', request.url).toString(), 303);
+      return Response.redirect(downloadUrl('error=save'), 303);
     }
     return jsonResponse({ error: 'Could not save signup.' }, { status: 502, headers: CORS });
   }
@@ -206,7 +241,7 @@ async function handleRenaissanceSignup(request, env) {
   if (wantsHtml) {
     const res = new Response(null, {
       status: 303,
-      headers: { Location: new URL('/renaissance/?signedup=1#download', request.url).toString() },
+      headers: { Location: downloadUrl('signedup=1') },
     });
     setDownloadCookie(res, email, token);
     return res;
@@ -232,6 +267,8 @@ function htmlResponse(body, init) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const assetPath = toRenaissanceAssetPath(url.hostname, url.pathname);
+    const rwmHome = renaissanceHome(url.hostname);
 
     // Slack Events API: POST /slack-reply (before auth gate)
     // Receives thread replies from #gh-wmc and posts them as comments on issue #60
@@ -516,25 +553,25 @@ export default {
 
     // Reports are download-only — no public HTML readers
     if (
-      url.pathname === '/renaissance/report-1' ||
-      url.pathname === '/renaissance/report-1.html' ||
-      url.pathname === '/renaissance/report-2' ||
-      url.pathname === '/renaissance/report-2.html' ||
-      url.pathname === '/renaissance/report-3' ||
-      url.pathname === '/renaissance/report-3.html'
+      assetPath === '/renaissance/report-1' ||
+      assetPath === '/renaissance/report-1.html' ||
+      assetPath === '/renaissance/report-2' ||
+      assetPath === '/renaissance/report-2.html' ||
+      assetPath === '/renaissance/report-3' ||
+      assetPath === '/renaissance/report-3.html'
     ) {
-      return Response.redirect(new URL('/renaissance/#download', url.origin).toString(), 302);
+      return Response.redirect(new URL(rwmHome + '#download', url.origin).toString(), 302);
     }
 
     // Gate Word downloads behind Renaissance email signup cookie
-    if (url.pathname.startsWith('/renaissance/downloads/')) {
+    if (assetPath.startsWith('/renaissance/downloads/')) {
       const allowed = await hasDownloadAccess(request, env);
       if (!allowed) {
-        return Response.redirect(new URL('/renaissance/#download', url.origin).toString(), 302);
+        return Response.redirect(new URL(rwmHome + '#download', url.origin).toString(), 302);
       }
     }
 
-    // Proxy endpoint: /api/511
+    // Proxy endpoint: /api/511 (civic only — not used on RWM host)
     if (url.pathname === '/api/511') {
       if (request.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: CORS });
@@ -571,7 +608,14 @@ export default {
     // (auto-trailing-slash), assets serves /map as map.html with a 200, and
     // redirects /map.html to /map. Fetching /map.html from here returns that
     // redirect and the browser loops.
-    const assetResponse = await env.ASSETS.fetch(request);
+    // On renaissancewestmarin.com, map public paths onto /renaissance/... assets.
+    let assetRequest = request;
+    if (assetPath !== url.pathname) {
+      const rewritten = new URL(request.url);
+      rewritten.pathname = assetPath;
+      assetRequest = new Request(rewritten.toString(), request);
+    }
+    const assetResponse = await env.ASSETS.fetch(assetRequest);
     const ct = assetResponse.headers.get('Content-Type') || '';
     if (!ct.includes('text/html')) return assetResponse;
     return withCSP(assetResponse);
