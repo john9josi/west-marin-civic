@@ -32,6 +32,7 @@
     const dotsWrap = root.querySelector('[data-gallery-dots]');
     const prevBtn = root.querySelector('[data-gallery-prev]');
     const nextBtn = root.querySelector('[data-gallery-next]');
+    const credit = root.querySelector('[data-gallery-credit]');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const intervalMs = Number(root.dataset.interval || 5500);
     let index = Math.max(0, slides.findIndex((slide) => slide.classList.contains('is-active')));
@@ -57,6 +58,10 @@
       dots.forEach((dot, i) => {
         dot.setAttribute('aria-selected', i === index ? 'true' : 'false');
       });
+      if (credit) {
+        const activeImg = slides[index]?.querySelector('img[data-credit]');
+        if (activeImg?.dataset.credit) credit.textContent = activeImg.dataset.credit;
+      }
     };
 
     const goTo = (next, userDriven = false) => {
