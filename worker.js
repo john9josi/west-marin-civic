@@ -640,6 +640,16 @@ export default {
     }
     const assetResponse = await env.ASSETS.fetch(assetRequest);
     const ct = assetResponse.headers.get('Content-Type') || '';
+    if (assetPath.endsWith('.ics')) {
+      const headers = new Headers(assetResponse.headers);
+      headers.set('Content-Type', 'text/calendar; charset=utf-8');
+      headers.set('Content-Disposition', 'inline; filename="we-are-west-marin-jan-16.ics"');
+      return new Response(assetResponse.body, {
+        status: assetResponse.status,
+        statusText: assetResponse.statusText,
+        headers,
+      });
+    }
     if (!ct.includes('text/html')) return assetResponse;
     return withCSP(assetResponse);
   },
