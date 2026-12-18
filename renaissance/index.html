@@ -138,7 +138,7 @@
   <h2>January 16 at the Dance Palace</h2>
   <div class="event-panel">
     <div>
-      <p class="event-when">Friday, January 16, 2027 · Point Reyes Station</p>
+      <p class="event-when">Saturday, January 16, 2027 · Point Reyes Station</p>
       <p>
         Join Renaissance West Marin at the Dance Palace to hear the findings and talk about
         what careful stewardship could mean for our villages, land, and neighbors.
@@ -157,7 +157,8 @@
     updates and to let you know when the Spanish-language version is ready.
   </p>
 
-  <form class="signup-form" id="signup-form" novalidate>
+  <form class="signup-form" id="signup-form" method="POST" action="/api/renaissance/signup" novalidate>
+    <input type="hidden" name="source" value="renaissance-download">
     <label class="field">
       <span>Email</span>
       <input type="email" name="email" id="signup-email" required autocomplete="email" placeholder="you@example.com">

@@ -68,4 +68,21 @@ describe('renaissance signup + download gate', () => {
       expect(JSON.parse(stored).email).toBe('kv-user@example.com');
     }
   });
+
+  it('accepts HTML form POST signup without JavaScript', async () => {
+    const body = new URLSearchParams({
+      email: 'form-user@example.com',
+      name: 'Form User',
+      source: 'renaissance-download',
+    });
+    const res = await SELF.fetch('https://example.com/api/renaissance/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString(),
+      redirect: 'manual',
+    });
+    expect(res.status).toBe(303);
+    expect(res.headers.get('Location')).toContain('/renaissance/?signedup=1#download');
+    expect(res.headers.get('Set-Cookie') || '').toContain('rwm_dl=');
+  });
 });

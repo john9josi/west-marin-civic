@@ -345,6 +345,12 @@ a:hover { color: var(--tide); }
 }
 .event-note { font-size: 0.95rem; }
 
+.signup-form[hidden],
+.download-panel[hidden],
+.es-soon[hidden] {
+  display: none !important;
+}
+
 .signup-form {
   display: grid;
   gap: 0.9rem;

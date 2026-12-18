@@ -40,6 +40,15 @@
     form.hidden = true;
   };
 
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('signedup') === '1') {
+    showDownloads('Thanks — your downloads are ready.');
+  } else if (params.get('error') === 'email') {
+    if (status) status.textContent = 'Please enter a valid email address.';
+  } else if (params.get('error') === 'save') {
+    if (status) status.textContent = 'Could not save signup. Please try again.';
+  }
+
   // If the download cookie already exists, the unlock endpoint confirms it.
   fetch('/api/renaissance/download-access', { credentials: 'same-origin' })
     .then((res) => (res.ok ? res.json() : null))

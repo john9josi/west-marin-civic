@@ -102,6 +102,13 @@ async function hasDownloadAccess(request, env) {
   return token === expected;
 }
 
+function slackSafe(text) {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 async function recordSignup(env, record) {
   if (env.RWM_SIGNUPS) {
     const key = `signup:${record.email.toLowerCase()}`;
@@ -111,19 +118,103 @@ async function recordSignup(env, record) {
 
   // Fallback: private Slack channel notification (no public email log).
   if (env.SLACK_WEBHOOK) {
-    await fetch(env.SLACK_WEBHOOK, {
+    const nameBit = record.name ? ` (${slackSafe(record.name)})` : '';
+    const slackRes = await fetch(env.SLACK_WEBHOOK, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        text: `Renaissance West Marin signup: ${record.email}${record.name ? ` (${record.name})` : ''}`,
+        text: `Renaissance West Marin signup: ${slackSafe(record.email)}${nameBit}`,
         username: 'RWM Signups',
         icon_emoji: ':envelope:',
       }),
     });
+    if (!slackRes.ok) {
+      throw new Error('Slack webhook failed: ' + slackRes.status);
+    }
     return 'slack';
   }
 
-  return 'cookie-only';
+  // In tests / local miniflare with KV bound, we never reach here.
+  // Without KV or Slack there is nowhere durable to store the email.
+  throw new Error('No signup store configured (RWM_SIGNUPS or SLACK_WEBHOOK)');
+}
+
+function setDownloadCookie(res, email, token) {
+  const cookieVal = `${token}.${encodeURIComponent(email)}`;
+  res.headers.set(
+    'Set-Cookie',
+    `rwm_dl=${cookieVal}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000`
+  );
+}
+
+async function handleRenaissanceSignup(request, env) {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: CORS });
+  }
+  if (request.method !== 'POST') {
+    return jsonResponse({ error: 'Method not allowed' }, { status: 405, headers: CORS });
+  }
+
+  const contentType = request.headers.get('Content-Type') || '';
+  let email = '';
+  let name = '';
+  let source = 'renaissance';
+  const wantsHtml = contentType.includes('application/x-www-form-urlencoded')
+    || contentType.includes('multipart/form-data');
+
+  if (wantsHtml) {
+    const form = await request.formData();
+    email = String(form.get('email') || '').trim().toLowerCase();
+    name = String(form.get('name') || '').trim().slice(0, 120);
+    source = String(form.get('source') || 'renaissance-download').trim().slice(0, 80);
+  } else {
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResponse({ error: 'Invalid JSON' }, { status: 400, headers: CORS });
+    }
+    email = String(body.email || '').trim().toLowerCase();
+    name = String(body.name || '').trim().slice(0, 120);
+    source = String(body.source || 'renaissance').trim().slice(0, 80);
+  }
+
+  if (!isValidEmail(email)) {
+    if (wantsHtml) {
+      return Response.redirect(new URL('/renaissance/?error=email#download', request.url).toString(), 303);
+    }
+    return jsonResponse({ error: 'Please enter a valid email address.' }, { status: 400, headers: CORS });
+  }
+
+  const record = {
+    email,
+    name: name || null,
+    source,
+    ts: new Date().toISOString(),
+  };
+
+  try {
+    await recordSignup(env, record);
+  } catch {
+    if (wantsHtml) {
+      return Response.redirect(new URL('/renaissance/?error=save#download', request.url).toString(), 303);
+    }
+    return jsonResponse({ error: 'Could not save signup.' }, { status: 502, headers: CORS });
+  }
+
+  const token = await downloadTokenFor(email, env);
+  if (wantsHtml) {
+    const res = new Response(null, {
+      status: 303,
+      headers: { Location: new URL('/renaissance/?signedup=1#download', request.url).toString() },
+    });
+    setDownloadCookie(res, email, token);
+    return res;
+  }
+
+  const res = jsonResponse({ ok: true }, { status: 200, headers: CORS });
+  setDownloadCookie(res, email, token);
+  return res;
 }
 
 function withCSP(response) {
@@ -380,58 +471,8 @@ export default {
       }
     }
 
-    // Renaissance West Marin: email signup unlocks report downloads
-    if (url.pathname === '/api/renaissance/signup') {
-      if (request.method === 'OPTIONS') {
-        return new Response(null, { status: 204, headers: CORS });
-      }
-      if (request.method !== 'POST') {
-        return jsonResponse({ error: 'Method not allowed' }, { status: 405, headers: CORS });
-      }
-
-      let body;
-      try {
-        body = await request.json();
-      } catch {
-        return jsonResponse({ error: 'Invalid JSON' }, { status: 400, headers: CORS });
-      }
-
-      const email = String(body.email || '').trim().toLowerCase();
-      const name = String(body.name || '').trim().slice(0, 120);
-      const source = String(body.source || 'renaissance').trim().slice(0, 80);
-      if (!isValidEmail(email)) {
-        return jsonResponse({ error: 'Please enter a valid email address.' }, { status: 400, headers: CORS });
-      }
-
-      const record = {
-        email,
-        name: name || null,
-        source,
-        ts: new Date().toISOString(),
-      };
-
-      try {
-        await recordSignup(env, record);
-      } catch (err) {
-        return jsonResponse({ error: 'Could not save signup.' }, { status: 502, headers: CORS });
-      }
-
-      const token = await downloadTokenFor(email, env);
-      const cookieVal = `${token}.${encodeURIComponent(email)}`;
-      const res = jsonResponse({ ok: true }, { status: 200, headers: CORS });
-      res.headers.set(
-        'Set-Cookie',
-        `rwm_dl=${cookieVal}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000`
-      );
-      return res;
-    }
-
-    if (url.pathname === '/api/renaissance/download-access' && request.method === 'GET') {
-      const ok = await hasDownloadAccess(request, env);
-      return jsonResponse({ ok }, { status: ok ? 200 : 401, headers: CORS });
-    }
-
     // Dev environment: gate all requests behind a password + cookie session
+    // (includes Renaissance signup APIs so staging stays closed).
     if (env.DEV_PASSWORD) {
       const token  = await tokenFor(env.DEV_PASSWORD);
       const authed = getCookie(request, 'wmc_dev_auth') === token;
@@ -456,6 +497,16 @@ export default {
       if (!authed) {
         return htmlResponse(AUTH_PAGE, { status: 200, headers: { 'Content-Type': 'text/html' } });
       }
+    }
+
+    // Renaissance West Marin: email signup unlocks report downloads
+    if (url.pathname === '/api/renaissance/signup') {
+      return handleRenaissanceSignup(request, env);
+    }
+
+    if (url.pathname === '/api/renaissance/download-access' && request.method === 'GET') {
+      const ok = await hasDownloadAccess(request, env);
+      return jsonResponse({ ok }, { status: ok ? 200 : 401, headers: CORS });
     }
 
     // Block .git and .wrangler directory traversal
