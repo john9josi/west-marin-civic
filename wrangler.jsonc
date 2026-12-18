@@ -18,17 +18,9 @@
   "workers_dev": true,
   "routes": [
     { "pattern": "westmarincivic.org/*", "zone_name": "westmarincivic.org" },
-    { "pattern": "www.westmarincivic.org/*", "zone_name": "westmarincivic.org" },
-    { "pattern": "renaissancewestmarin.com/*", "zone_name": "renaissancewestmarin.com" },
-    { "pattern": "www.renaissancewestmarin.com/*", "zone_name": "renaissancewestmarin.com" }
+    { "pattern": "www.westmarincivic.org/*", "zone_name": "westmarincivic.org" }
   ],
-  // Optional durable store for Renaissance email signups.
-  // Create with: npx wrangler kv namespace create RWM_SIGNUPS
-  //              npx wrangler kv namespace create RWM_SIGNUPS --preview
-  // Then set id / preview_id below. Until then, signups notify via SLACK_WEBHOOK when set.
-  // "kv_namespaces": [
-  //   { "binding": "RWM_SIGNUPS", "id": "REPLACE", "preview_id": "REPLACE" }
-  // ],
+  // renaissancewestmarin.com lives on a different Cloudflare account — see wrangler.rwm.jsonc
   "env": {
     "dev": {
       "name": "west-marin-civic-dev",
