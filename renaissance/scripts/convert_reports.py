@@ -408,7 +408,7 @@ SHELL = """<!DOCTYPE html>
 {prev_link}
 {next_link}
       </div>
-      <p>For comments, questions, and suggestions: <a href="mailto:derek.lidow@gmail.com,john.p.josi@gmail.com">derek.lidow@gmail.com</a>, <a href="mailto:derek.lidow@gmail.com,john.p.josi@gmail.com">john.p.josi@gmail.com</a></p>
+      <p>For comments, questions, and suggestions: <a href="mailto:derek.lidow@gmail.com,john.p.josi@gmail.com">derek.lidow@gmail.com and john.p.josi@gmail.com</a></p>
     </footer>
   </article>
 </main>

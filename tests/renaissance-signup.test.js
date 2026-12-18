@@ -47,6 +47,14 @@ describe('renaissance signup + download gate', () => {
     expect(await res.json()).toEqual({ ok: false });
   });
 
+  it('HTML report paths redirect to download signup', async () => {
+    const res = await SELF.fetch('https://example.com/renaissance/report-1.html', {
+      redirect: 'manual',
+    });
+    expect(res.status).toBe(302);
+    expect(res.headers.get('Location')).toContain('/renaissance/#download');
+  });
+
   it('stores signup in KV when bound', async () => {
     const res = await SELF.fetch('https://example.com/api/renaissance/signup', {
       method: 'POST',

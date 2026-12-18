@@ -463,6 +463,18 @@ export default {
       return new Response('Not found', { status: 404 });
     }
 
+    // Reports are download-only — no public HTML readers
+    if (
+      url.pathname === '/renaissance/report-1' ||
+      url.pathname === '/renaissance/report-1.html' ||
+      url.pathname === '/renaissance/report-2' ||
+      url.pathname === '/renaissance/report-2.html' ||
+      url.pathname === '/renaissance/report-3' ||
+      url.pathname === '/renaissance/report-3.html'
+    ) {
+      return Response.redirect(new URL('/renaissance/#download', url.origin).toString(), 302);
+    }
+
     // Gate Word downloads behind Renaissance email signup cookie
     if (url.pathname.startsWith('/renaissance/downloads/')) {
       const allowed = await hasDownloadAccess(request, env);
