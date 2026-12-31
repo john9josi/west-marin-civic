@@ -1,0 +1,16 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Renaissance West Marin//Event//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:we-are-west-marin-2027-01-16@renaissancewestmarin.com
+DTSTAMP:20261218T220000Z
+DTSTART:20270117T003000Z
+DTEND:20270117T020000Z
+SUMMARY:We Are West Marin!: A Report on the State of our Region
+LOCATION:Dance Palace, 503 B St, Point Reyes Station, CA 94956
+DESCRIPTION:Join Derek Lidow and John Josi to hear the findings and talk about what careful stewardship could mean for our villages, land, and neighbors. Presented with support from the Good Luck Fund and the Fund for West Marin.\n\nhttps://renaissancewestmarin.com/#event
+URL:https://renaissancewestmarin.com/#event
+END:VEVENT
+END:VCALENDAR

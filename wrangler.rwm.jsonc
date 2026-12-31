@@ -1,0 +1,46 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Renaissance West Marin — hosted on the Cloudflare account that owns
+  // renaissancewestmarin.com (separate from westmarincivic.org).
+  "name": "renaissance-west-marin",
+  "account_id": "0f2fa1c8f2c92bee33fcb8e7dc6b8f26",
+  "main": "worker.js",
+  "compatibility_date": "2026-04-22",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "renaissancewestmarin.com/*", "zone_name": "renaissancewestmarin.com" },
+    { "pattern": "www.renaissancewestmarin.com/*", "zone_name": "renaissancewestmarin.com" }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "RWM_SIGNUPS",
+      "id": "d6d473ffbebc482ebf7a7e137d4618dc",
+      "preview_id": "330852fd1a1b4160b8865eecb378f133"
+    }
+  ],
+  "env": {
+    "dev": {
+      "name": "renaissance-west-marin-dev",
+      "workers_dev": true,
+      "routes": [],
+      "kv_namespaces": [
+        {
+          "binding": "RWM_SIGNUPS",
+          "id": "d6d473ffbebc482ebf7a7e137d4618dc",
+          "preview_id": "330852fd1a1b4160b8865eecb378f133"
+        }
+      ]
+    }
+  }
+}

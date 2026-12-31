@@ -48,6 +48,16 @@ describe('worker auth gate (DEV_PASSWORD set)', () => {
     expect(await res.text()).toContain('Incorrect password');
   });
 
+  it('Renaissance signup API is behind staging password', async () => {
+    const res = await SELF.fetch('https://example.com/api/renaissance/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'staging@example.com' }),
+    });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('Password required');
+  });
+
   it('valid session cookie bypasses auth gate and reaches api proxy', async () => {
     // Log in to get the real SHA-256 session token
     const loginBody = new URLSearchParams({ pwd: 'test-password' });

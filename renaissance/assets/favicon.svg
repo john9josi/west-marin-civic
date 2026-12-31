@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Renaissance West Marin">
+  <rect width="64" height="64" rx="14" fill="#0B3D4A"/>
+  <path d="M8 42c8-10 18-15 28-12 7 2 12 7 20 8v14H8V42z" fill="#1A6B7A"/>
+  <path d="M8 48c10-6 20-8 31-4 8 3 14 5 25 4v12H8V48z" fill="#2F5D50"/>
+  <circle cx="46" cy="18" r="7" fill="#B7DCE3" opacity="0.85"/>
+</svg>
