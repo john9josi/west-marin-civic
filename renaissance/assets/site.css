@@ -139,18 +139,22 @@ a:hover { color: var(--tide); }
   background: #0B3D4A;
 }
 
-.hero-coast {
+.hero-photo {
   width: 100%;
   height: 100%;
-  display: block;
-  animation: mist-drift 20s ease-in-out infinite alternate;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.04);
+  animation: hero-drift 14s ease-in-out infinite alternate;
 }
 
 .hero-scrim {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, rgba(7,44,54,0.15) 0%, rgba(7,44,54,0.35) 45%, rgba(7,44,54,0.88) 100%);
+  background:
+    linear-gradient(180deg, rgba(7,44,54,0.28) 0%, rgba(7,44,54,0.42) 40%, rgba(7,44,54,0.9) 100%),
+    linear-gradient(90deg, rgba(7,44,54,0.45) 0%, rgba(7,44,54,0.12) 55%, rgba(7,44,54,0.2) 100%);
 }
 
 .hero-copy {
@@ -208,9 +212,9 @@ a:hover { color: var(--tide); }
 }
 .landing-hero .btn-ghost:hover { background: rgba(255,255,255,0.1); color: var(--foam); }
 
-@keyframes mist-drift {
-  from { transform: scale(1) translate3d(0, 0, 0); }
-  to { transform: scale(1.03) translate3d(-1.2%, -0.8%, 0); }
+@keyframes hero-drift {
+  from { transform: scale(1.04) translate3d(0, 0, 0); }
+  to { transform: scale(1.1) translate3d(-1.4%, -0.6%, 0); }
 }
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(14px); }
@@ -219,10 +223,11 @@ a:hover { color: var(--tide); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .hero-coast,
+  .hero-photo,
   .hero-copy .brand-mark,
   .hero-copy .support,
   .hero-actions { animation: none; }
+  .hero-photo { transform: none; }
 }
 
 /* ---------- Sections ---------- */
@@ -257,17 +262,40 @@ a:hover { color: var(--tide); }
   margin-bottom: 2rem;
 }
 
-.about-grid {
-  display: grid;
-  gap: 1.5rem;
+#about > h2 {
+  margin-bottom: 1.5rem;
 }
-@media (min-width: 800px) {
-  .about-grid {
-    grid-template-columns: 1.2fr 1fr;
-    align-items: start;
+.about-split {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+}
+@media (min-width: 900px) {
+  .about-split {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 2.5rem;
   }
 }
-.about-grid p { color: var(--muted); max-width: 38rem; }
+.about-copy p {
+  color: var(--muted);
+  max-width: 38rem;
+  margin-bottom: 0.95rem;
+}
+.about-copy p:last-child {
+  margin-bottom: 0;
+}
+.about-visual {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--foam);
+}
+.about-visual img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
 
 /* Report list — not card chrome; interaction is the whole row link */
 .report-list {
