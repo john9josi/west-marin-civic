@@ -261,6 +261,9 @@ a:hover { color: var(--tide); }
   font-size: 1.05rem;
   margin-bottom: 2rem;
 }
+.section .section-support-es {
+  margin-top: -1.15rem;
+}
 
 #about > h2 {
   margin-bottom: 1.5rem;
