@@ -39,6 +39,12 @@ describe('renaissance signup + download gate', () => {
     });
     expect(blocked.status).toBe(302);
     expect(blocked.headers.get('Location')).toContain('/renaissance/#download');
+
+    const blockedEs = await SELF.fetch('https://example.com/renaissance/downloads/somos-west-marin.docx', {
+      redirect: 'manual',
+    });
+    expect(blockedEs.status).toBe(302);
+    expect(blockedEs.headers.get('Location')).toContain('/renaissance/#download');
   });
 
   it('download-access is 401 without cookie', async () => {
