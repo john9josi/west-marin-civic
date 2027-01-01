@@ -17,6 +17,13 @@ describe('renaissancewestmarin.com host routing', () => {
     );
     expect(res.status).toBe(302);
     expect(res.headers.get('Location')).toBe('https://renaissancewestmarin.com/#download');
+
+    const spanish = await SELF.fetch(
+      'https://renaissancewestmarin.com/downloads/contribuyendo-vitalidad-y-resiliencia.docx',
+      { redirect: 'manual' }
+    );
+    expect(spanish.status).toBe(302);
+    expect(spanish.headers.get('Location')).toBe('https://renaissancewestmarin.com/#download');
   });
 
   it('form signup redirect stays on RWM host root', async () => {

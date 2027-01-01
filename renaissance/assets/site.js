@@ -32,12 +32,33 @@
   const panel = document.getElementById('download-panel');
   const esNote = document.getElementById('es-note');
   const submit = document.getElementById('signup-submit');
+  const langButtons = Array.from(document.querySelectorAll('.lang-btn'));
+  const listEn = document.getElementById('download-list-en');
+  const listEs = document.getElementById('download-list-es');
+  const LANG_KEY = 'rwm-download-lang';
+
+  const currentLang = () => (localStorage.getItem(LANG_KEY) === 'es' ? 'es' : 'en');
+
+  const setLang = (lang) => {
+    const next = lang === 'es' ? 'es' : 'en';
+    localStorage.setItem(LANG_KEY, next);
+    langButtons.forEach((btn) => {
+      btn.setAttribute('aria-pressed', btn.dataset.lang === next ? 'true' : 'false');
+    });
+    if (listEn) listEn.hidden = next !== 'en';
+    if (listEs) listEs.hidden = next !== 'es';
+    if (esNote) esNote.hidden = next !== 'es';
+  };
+
+  langButtons.forEach((btn) => {
+    btn.addEventListener('click', () => setLang(btn.dataset.lang));
+  });
 
   const showDownloads = (message) => {
     if (status) status.textContent = message || '';
     if (panel) panel.hidden = false;
-    if (esNote) esNote.hidden = true;
     form.hidden = true;
+    setLang(currentLang());
   };
 
   const params = new URLSearchParams(window.location.search);

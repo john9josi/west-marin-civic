@@ -65,7 +65,7 @@
       </p>
       <p>
         Feedback and input are encouraged and greatly appreciated. New versions of the reports,
-        including a Spanish-language version, may be
+        including Spanish drafts of Reports 1 and 2, may be
         <a href="#download">downloaded here</a> as they're available.
       </p>
     </div>
@@ -157,9 +157,12 @@
   <p class="section-kicker">Downloads</p>
   <h2>Download the reports</h2>
   <p class="section-support">
-    Provide your email so we can send you all three reports. We'll keep you informed of future
-    versions, events, and additional content. Our Spanish-language versions will be available for
-    download soon.
+    Provide your email to unlock the reports. After that, choose English or Español.
+    We'll keep you informed of future versions, events, and additional content.
+  </p>
+  <p class="section-support section-support-es" lang="es">
+    Proporcione su correo electrónico para desbloquear los informes. Después, elija English o Español.
+    Les mantendremos al tanto de futuras versiones, eventos y contenido adicional.
   </p>
 
   <form class="signup-form" id="signup-form" method="POST" action="/api/renaissance/signup" novalidate>
@@ -178,11 +181,21 @@
 
   <div class="download-panel" id="download-panel" hidden>
     <p class="download-ready">Thanks — your downloads are ready.</p>
-    <ul class="download-list">
+    <div class="lang-choice" role="group" aria-label="Download language">
+      <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" class="lang-btn" data-lang="es" aria-pressed="false" lang="es">Español</button>
+    </div>
+    <ul class="download-list" id="download-list-en">
       <li><a href="downloads/we-are-west-marin.docx">Report 1 · We Are West Marin! (.docx)</a></li>
       <li><a href="downloads/vitality-and-resilience.docx">Report 2 · Adding to West Marin's Vitality and Resilience (.docx)</a></li>
       <li><a href="downloads/facts-and-cases.docx">Report 3 · West Marin Relevant Facts and Cases (.docx)</a></li>
     </ul>
+    <ul class="download-list" id="download-list-es" hidden lang="es">
+      <li><a href="downloads/somos-west-marin.docx">Informe 1 · ¡Somos West Marin! (.docx)</a></li>
+      <li><a href="downloads/contribuyendo-vitalidad-y-resiliencia.docx">Informe 2 · Contribuyendo a la Vitalidad y Resiliencia de West Marin (.docx)</a></li>
+      <li><a href="downloads/facts-and-cases.docx">Report 3 · West Marin Relevant Facts and Cases (.docx, solo en inglés)</a></li>
+    </ul>
+    <p class="es-soon" id="es-note" hidden lang="es">El Informe 3 está disponible actualmente en inglés.</p>
   </div>
 </section>
 

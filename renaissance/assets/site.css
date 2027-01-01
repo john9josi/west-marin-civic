@@ -261,6 +261,9 @@ a:hover { color: var(--tide); }
   font-size: 1.05rem;
   margin-bottom: 2rem;
 }
+.section .section-support-es {
+  margin-top: -1.15rem;
+}
 
 #about > h2 {
   margin-bottom: 1.5rem;
@@ -374,6 +377,7 @@ a:hover { color: var(--tide); }
 
 .signup-form[hidden],
 .download-panel[hidden],
+.download-list[hidden],
 .es-soon[hidden] {
   display: none !important;
 }
@@ -429,6 +433,31 @@ a:hover { color: var(--tide); }
   font-size: 1.2rem;
   color: var(--tide);
   margin-bottom: 0.75rem;
+}
+.lang-choice {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+.lang-btn {
+  appearance: none;
+  border: 1px solid rgba(11, 61, 74, 0.22);
+  background: var(--foam);
+  color: var(--tide);
+  border-radius: 999px;
+  padding: 0.45rem 0.95rem;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.lang-btn[aria-pressed="true"] {
+  background: var(--tide);
+  border-color: var(--tide);
+  color: var(--foam);
+}
+.lang-btn:hover {
+  border-color: var(--lagoon);
 }
 .download-list {
   list-style: none;
